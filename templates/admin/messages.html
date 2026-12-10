@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Messages{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Contact messages</h1></div>
+{% if messages %}
+  {% for m in messages %}
+  <article class="card" aria-labelledby="m{{ m.id }}">
+    <h2 id="m{{ m.id }}" style="margin-bottom:.2rem">{{ m.subject }} {% if not m.is_read %}<span class="badge badge-warn">New</span>{% endif %}</h2>
+    <p class="muted">From <strong>{{ m.name }}</strong> · <a href="mailto:{{ m.email }}">{{ m.email }}</a>{% if m.phone %} · {{ m.phone }}{% endif %} · {{ m.created_at|dt }}</p>
+    <p style="white-space:pre-wrap">{{ m.message }}</p>
+    <div class="btn-row">
+      <a class="btn btn-sm" href="mailto:{{ m.email }}?subject=Re: {{ m.subject|urlencode }}">Reply by email</a>
+      {% if not m.is_read %}<form method="post" action="{{ url_for('admin_message_read', message_id=m.id) }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="btn btn-ghost btn-sm" type="submit">Mark as read</button></form>{% endif %}
+      <form method="post" action="{{ url_for('admin_message_delete', message_id=m.id) }}" data-confirm="Delete this message?"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="btn btn-danger btn-sm" type="submit">Delete</button></form>
+    </div>
+  </article>
+  {% endfor %}
+{% else %}<p class="empty card">No messages yet. Messages sent from the Contact page appear here.</p>{% endif %}
+{% endblock %}

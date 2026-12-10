@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, avatar %}
+{% set wide = true %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="hero-band on-dark" aria-labelledby="hero-title">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <h1 id="hero-title">Caring for you and your family, every hour of the day.</h1>
+      <p class="lead">{{ hospital_name }} brings experienced doctors, a 24-hour emergency desk and a simple patient portal together, so booking a visit and keeping your receipts takes minutes.</p>
+      <div class="btn-row">
+        {% if session.get('role') == 'patient' %}
+          <a class="btn btn-sun" href="{{ url_for('patient_appointments') }}">Book an appointment</a>
+          <a class="btn btn-light" href="{{ url_for('patient_home') }}">Go to my home</a>
+        {% elif session.get('role') == 'admin' %}
+          <a class="btn btn-sun" href="{{ url_for('admin_dashboard') }}">Open admin dashboard</a>
+        {% else %}
+          <a class="btn btn-sun" href="{{ url_for('signup') }}">Create patient account</a>
+          <a class="btn btn-light" href="{{ url_for('login') }}">Patient login</a>
+        {% endif %}
+        <a class="btn btn-light" href="{{ hospital.phone|telhref }}">{{ icon('phone', 18) }} Call {{ hospital.phone }}</a>
+      </div>
+      <ul class="hero-points">
+        <li>{{ icon('emergency', 20) }} 24-hour emergency desk</li>
+        <li>{{ icon('calendar', 20) }} Online appointments</li>
+        <li>{{ icon('receipt', 20) }} Digital &amp; printed receipts</li>
+      </ul>
+    </div>
+    <img class="hero-img" src="{{ site_img('hero') }}" alt="A hospital building with a smiling doctor standing in front of it" width="640" height="540">
+  </div>
+</section>
+
+<section class="quick" aria-label="Quick links">
+  <div class="container quick-grid">
+    <a class="quick-card emerg" href="{{ hospital.phone|telhref }}">
+      <span class="ico">{{ icon('emergency', 26) }}</span>
+      <span><strong>Emergency &amp; enquiries</strong><span class="sub">Call {{ hospital.phone }} any time.</span></span>
+    </a>
+    <a class="quick-card" href="{{ url_for('patient_appointments') }}">
+      <span class="ico">{{ icon('calendar', 26) }}</span>
+      <span><strong>Book an appointment</strong><span class="sub">Choose your doctor, date and time.</span></span>
+    </a>
+    <a class="quick-card" href="{{ url_for('public_doctors') }}">
+      <span class="ico">{{ icon('stethoscope', 26) }}</span>
+      <span><strong>Find a doctor</strong><span class="sub">Browse our specialists.</span></span>
+    </a>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="svc-title">
+  <div class="container">
+    <div class="section-head">
+      <h2 id="svc-title">Departments for every stage of life</h2>
+      <p>From a routine check-up to round-the-clock emergency care, our teams work together so you don't have to repeat yourself.</p>
+    </div>
+    <div class="grid-4">
+      {% for name, ic, text in departments %}
+      <article class="svc"><span class="ico">{{ icon(ic, 26) }}</span><h3>{{ name }}</h3><p>{{ text }}</p></article>
+      {% endfor %}
+    </div>
+    <p class="mt"><a class="btn btn-ghost" href="{{ url_for('services') }}">See all services</a></p>
+  </div>
+</section>
+
+<section class="section alt" aria-labelledby="why-title">
+  <div class="container split">
+    <img src="{{ site_img('about') }}" alt="A heart with a pulse line beside an appointment confirmation and a secure records badge" width="560" height="440" loading="lazy">
+    <div>
+      <h2 id="why-title">Why families choose {{ hospital_name }}</h2>
+      <p class="muted">Good medicine should feel straightforward. We keep the process clear from the first phone call to the final receipt.</p>
+      <ul class="checklist">
+        <li>{{ icon('check', 20) }}<span><strong>Experienced, qualified doctors</strong><br><span class="muted">Specialists across the major departments.</span></span></li>
+        <li>{{ icon('check', 20) }}<span><strong>One simple patient portal</strong><br><span class="muted">Book visits, see admissions and download receipts.</span></span></li>
+        <li>{{ icon('check', 20) }}<span><strong>Clear cash billing</strong><br><span class="muted">Every payment shows the change returned on a numbered receipt.</span></span></li>
+        <li>{{ icon('check', 20) }}<span><strong>Designed for everyone</strong><br><span class="muted">Large text, high contrast and full keyboard support.</span></span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+{% if doctors %}
+<section class="section" aria-labelledby="doc-title">
+  <div class="container">
+    <div class="section-head"><h2 id="doc-title">Meet some of our doctors</h2><p>Available for appointments now.</p></div>
+    <div class="grid-4">
+      {% for d in doctors %}
+      <article class="doc-card">
+        {{ avatar(d.full_name, None, 'lg', loop.index0) }}
+        <h3>{{ d.full_name }}</h3><p class="spec">{{ d.specialization }}</p>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('patient_appointments', doctor_id=d.id) }}">Book with {{ d.full_name }}</a>
+      </article>
+      {% endfor %}
+    </div>
+    <p class="mt"><a class="btn btn-ghost" href="{{ url_for('public_doctors') }}">View all doctors</a></p>
+  </div>
+</section>
+{% endif %}
+
+<section class="section alt" aria-labelledby="how-title">
+  <div class="container">
+    <div class="section-head"><h2 id="how-title">Your visit in three steps</h2></div>
+    <ol class="steps">
+      <li><h3>Create your account</h3><p>Register once with your details and, if you like, a photo for your patient profile.</p></li>
+      <li><h3>Book your appointment</h3><p>Pick a doctor, a date and a time slot. The front desk confirms it for you.</p></li>
+      <li><h3>Visit, pay and keep your receipt</h3><p>Pay in cash at the desk. Your receipt appears in your portal straight away.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="cta-title">
+  <div class="container">
+    <div class="cta-band on-dark">
+      <div><h2 id="cta-title">Need to speak to someone now?</h2><p>Call {{ hospital.phone }}{% if hospital.mobile %} or {{ hospital.mobile }}{% endif %}, or send us a message.</p></div>
+      <div class="btn-row"><a class="btn btn-sun" href="{{ hospital.phone|telhref }}">{{ icon('phone', 18) }} Call now</a><a class="btn btn-light" href="{{ url_for('contact') }}">Send a message</a></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

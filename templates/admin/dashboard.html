@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Admin dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Overview</h1>
+  <div class="btn-row">
+    <a class="btn" href="{{ url_for('admin_payment_new') }}">Take cash payment</a>
+    <a class="btn btn-ghost" href="{{ url_for('admin_admissions') }}">Admit patient</a>
+  </div>
+</div>
+
+<section class="stats" aria-label="Key figures">
+  <div class="stat"><span class="num">{{ stats.patients }}</span><span class="label">Registered patients</span></div>
+  <div class="stat"><span class="num">{{ stats.admitted }}</span><span class="label">Currently admitted</span></div>
+  <div class="stat"><span class="num">{{ stats.doctors }}</span><span class="label">Doctors</span></div>
+  <a class="stat" href="{{ url_for('admin_appointments', status='Pending') }}"><span class="num">{{ stats.appointments }}</span><span class="label">Appointments to confirm</span></a>
+  <a class="stat" href="{{ url_for('admin_messages') }}"><span class="num">{{ stats.messages }}</span><span class="label">Unread messages</span></a>
+  <div class="stat"><span class="num">{{ stats.today|money }}</span><span class="label">Collected today</span></div>
+  <div class="stat"><span class="num">{{ stats.total|money }}</span><span class="label">Collected overall</span></div>
+</section>
+
+<div class="grid-2">
+  <section class="card" aria-labelledby="ra">
+    <h2 id="ra">Recent admissions</h2>
+    {% if admissions %}
+    <div class="table-wrap"><table>
+      <caption class="sr-only">Five most recent admissions</caption>
+      <thead><tr><th scope="col">Patient</th><th scope="col">Doctor</th><th scope="col">Ward</th><th scope="col">Status</th></tr></thead>
+      <tbody>{% for a in admissions %}
+        <tr><td>{{ a.patient_name }}</td><td>{{ a.doctor_name }}</td><td>{{ a.ward }}</td>
+        <td><span class="badge {{ 'badge-warn' if a.status == 'Admitted' else 'badge-ok' }}">{{ a.status }}</span></td></tr>
+      {% endfor %}</tbody></table></div>
+    {% else %}<p class="empty">No admissions yet. <a href="{{ url_for('admin_admissions') }}">Admit a patient</a>.</p>{% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="rp">
+    <h2 id="rp">Recent payments</h2>
+    {% if payments %}
+    <div class="table-wrap"><table>
+      <caption class="sr-only">Five most recent cash payments</caption>
+      <thead><tr><th scope="col">Receipt</th><th scope="col">Patient</th><th scope="col">Amount</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>{% for p in payments %}
+        <tr><td>{{ p.receipt_no }}</td><td>{{ p.patient_name }}</td><td>{{ p.amount_due|money }}</td>
+        <td><a href="{{ url_for('admin_receipt', payment_id=p.id) }}">View<span class="sr-only"> receipt {{ p.receipt_no }}</span></a></td></tr>
+      {% endfor %}</tbody></table></div>
+    {% else %}<p class="empty">No payments recorded yet.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% from "_ui.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Welcome{% endblock %} | {{ hospital_name }}</title>
+  <meta name="description" content="{{ hospital_name }}: doctors, 24-hour emergency care, online appointments and a simple patient portal.">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script>
+    /* Apply saved accessibility preferences before first paint */
+    (function(){try{var d=document.documentElement,s=localStorage.getItem('hms_font'),c=localStorage.getItem('hms_contrast');
+    if(s)d.style.fontSize=s+'%';if(c==='1')d.classList.add('hc');}catch(e){}})();
+  </script>
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  {% macro tlink(endpoint, label) %}<a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
+  {% set role = session.get('role') %}
+
+  <div class="topstrip on-dark">
+    <div class="container strip-inner">
+      <span class="strip-items">
+        <a href="{{ hospital.phone|telhref }}">{{ icon('phone', 16) }}<span class="sr-only">Telephone: </span>{{ hospital.phone }}</a>
+        {% if hospital.mobile %}<a href="{{ hospital.mobile|telhref }}">{{ icon('phone', 16) }}<span class="sr-only">Mobile: </span>{{ hospital.mobile }}</a>{% endif %}
+        <a href="mailto:{{ hospital.email }}">{{ icon('mail', 16) }}<span class="sr-only">Email: </span>{{ hospital.email }}</a>
+      </span>
+      <span>{{ icon('clock', 16) }} {{ hospital.hours }}</span>
+    </div>
+  </div>
+
+  <header class="topbar" role="banner">
+    <div class="container bar-inner">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark" aria-hidden="true">✚</span><span>{{ hospital_name }}</span>
+      </a>
+      <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav id="site-nav" class="topnav" aria-label="Primary">
+        {% if role == 'admin' %}
+          {{ tlink('admin_dashboard', 'Dashboard') }}
+          {{ tlink('welcome', 'Public website') }}
+          <span class="user-chip">Admin: {{ session.get('name') }}</span>
+        {% elif role == 'patient' %}
+          {{ tlink('patient_home', 'Home') }}
+          {{ tlink('patient_appointments', 'Appointments') }}
+          {{ tlink('patient_dashboard', 'My records') }}
+          {{ tlink('patient_profile', 'My profile') }}
+          {{ tlink('contact', 'Contact') }}
+          <span class="user-chip">{{ session.get('name') }}</span>
+        {% else %}
+          {{ tlink('about', 'About') }}
+          {{ tlink('services', 'Services') }}
+          {{ tlink('public_doctors', 'Doctors') }}
+          {{ tlink('contact', 'Contact') }}
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('login') }}">Patient login</a>
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_login') }}">Staff login</a>
+          <a class="btn btn-sm" href="{{ url_for('signup') }}">Register</a>
+        {% endif %}
+        {% if role %}
+          <form method="post" action="{{ url_for('logout') }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-ghost btn-sm" type="submit">Sign out</button>
+          </form>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+
+  {% set sidebar = role == 'admin' and request.endpoint and request.endpoint.startswith('admin_') and request.endpoint != 'admin_login' %}
+  {% macro nav(endpoint, label) %}<a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
+
+  <div class="{{ 'wide-shell' if wide else 'shell' ~ (' with-sidebar' if sidebar else '') }}">
+    {% if sidebar %}
+    <nav class="sidebar" aria-label="Admin sections">
+      {{ nav('admin_dashboard', 'Overview') }}
+      {{ nav('admin_patients', 'Patients') }}
+      {{ nav('admin_appointments', 'Appointments') }}
+      {{ nav('admin_admissions', 'Admissions') }}
+      {{ nav('admin_doctors', 'Doctors') }}
+      {{ nav('admin_payment_new', 'Take payment') }}
+      {{ nav('admin_payments', 'Payment history') }}
+      {{ nav('admin_messages', 'Messages') }}
+    </nav>
+    {% endif %}
+
+    <main id="main-content" tabindex="-1">
+      <div class="flashes" aria-live="polite">
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+          <div class="alert alert-{{ category }}" {% if category == 'error' %}role="alert"{% endif %}>{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% set no_back = request.endpoint in ('login','admin_login','patient_home','admin_dashboard','index') %}
+      {% if not no_back %}
+      <div class="back-row"><a class="btn btn-ghost btn-sm back-btn" href="{{ url_for('index') }}" data-back>← Back</a></div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <footer class="site-footer on-dark" role="contentinfo">
+    <div class="container">
+      <div class="foot-grid">
+        <div>
+          <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark" aria-hidden="true">✚</span><span>{{ hospital_name }}</span></a>
+          <p>Compassionate care, experienced doctors and a patient portal that keeps your appointments and receipts in one place.</p>
+        </div>
+        <div>
+          <h2>Explore</h2>
+          <ul>
+            <li><a href="{{ url_for('about') }}">About us</a></li>
+            <li><a href="{{ url_for('services') }}">Departments &amp; services</a></li>
+            <li><a href="{{ url_for('public_doctors') }}">Our doctors</a></li>
+            <li><a href="{{ url_for('contact') }}">Contact us</a></li>
+            <li><a href="{{ url_for('admin_login') }}">Staff login</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Contact us</h2>
+          <ul>
+            <li>{{ icon('phone', 18) }}<span>Telephone: <a href="{{ hospital.phone|telhref }}">{{ hospital.phone }}</a></span></li>
+            {% if hospital.mobile %}<li>{{ icon('phone', 18) }}<span>Mobile: <a href="{{ hospital.mobile|telhref }}">{{ hospital.mobile }}</a></span></li>{% endif %}
+            <li>{{ icon('mail', 18) }}<span>Email: <a href="mailto:{{ hospital.email }}">{{ hospital.email }}</a></span></li>
+            <li>{{ icon('pin', 18) }}<span>{{ hospital.address }}</span></li>
+            <li>{{ icon('clock', 18) }}<span>{{ hospital.hours }}</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="foot-bottom"><span>© {{ hospital_name }}. All rights reserved.</span><span>In an emergency, call your local emergency number.</span></div>
+    </div>
+  </footer>
+  <button type="button" id="back-to-top" aria-label="Back to top" hidden>↑</button>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

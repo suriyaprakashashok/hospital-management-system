@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Appointments{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Appointments</h1></div>
+
+<section class="card" aria-labelledby="bk">
+  <h2 id="bk">Book an appointment</h2>
+  <form method="post" action="{{ url_for('patient_appointments') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="field"><label for="doctor_id">Doctor</label>
+        <select id="doctor_id" name="doctor_id" required>
+          <option value="">Select a doctor…</option>
+          {% for d in doctors %}<option value="{{ d.id }}"{% if form.get('doctor_id', '')|string == d.id|string %} selected{% endif %}>{{ d.full_name }} – {{ d.specialization }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="appt_date">Date</label>
+        <input id="appt_date" name="appt_date" type="date" required min="{{ min_date }}" max="{{ max_date }}" value="{{ form.get('appt_date', '') }}"></div>
+      <div class="field"><label for="slot">Time</label>
+        <select id="slot" name="slot" required>
+          <option value="">Select a time…</option>
+          {% for s in slots %}<option value="{{ s }}"{% if form.get('slot') == s %} selected{% endif %}>{{ s|slot12 }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="reason">Reason for visit</label>
+        <input id="reason" name="reason" required maxlength="255" value="{{ form.get('reason', '') }}"></div>
+    </div>
+    <button class="btn" type="submit">Request appointment</button>
+  </form>
+</section>
+
+<section aria-labelledby="my-ap">
+  <h2 id="my-ap">My appointments</h2>
+  {% if appointments %}
+  <div class="table-wrap"><table>
+    <caption class="sr-only">Your appointments, newest first</caption>
+    <thead><tr><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Doctor</th><th scope="col">Reason</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>{% for a in appointments %}
+      <tr><td>{{ a.appt_date|dt }}</td><td>{{ a.slot|slot12 }}</td><td>{{ a.doctor_name }}<br><span class="muted">{{ a.specialization }}</span></td><td>{{ a.reason }}</td>
+        <td><span class="badge {{ {'Pending':'badge-warn','Confirmed':'badge-ok','Completed':'badge-info','Cancelled':'badge-bad'}[a.status] }}">{{ a.status }}</span></td>
+        <td class="actions">{% if a.status in ('Pending', 'Confirmed') %}
+          <form method="post" action="{{ url_for('patient_cancel_appointment', appointment_id=a.id) }}" data-confirm="Cancel this appointment?">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-ghost btn-sm" type="submit">Cancel<span class="sr-only"> appointment on {{ a.appt_date|dt }}</span></button>
+          </form>{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<p class="empty card">You haven't booked anything yet. Use the form above to request your first appointment.</p>{% endif %}
+</section>
+{% endblock %}

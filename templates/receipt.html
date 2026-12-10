@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ p.receipt_no }}{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <h1>Receipt</h1>
+  <div class="btn-row">
+    <button class="btn" type="button" onclick="window.print()">Print receipt</button>
+    <a class="btn btn-ghost" href="{{ back }}">Back</a>
+  </div>
+</div>
+<article class="receipt" aria-label="Cash payment receipt {{ p.receipt_no }}">
+  <h1>{{ hospital_name }}</h1>
+  <p class="sub">{{ hospital.address }}</p>
+  <p class="sub">Tel: {{ hospital.phone }} · {{ hospital.email }}</p>
+  <p class="sub"><strong>Official cash receipt</strong></p>
+  <hr>
+  <div class="row"><span>Receipt no.</span><strong>{{ p.receipt_no }}</strong></div>
+  <div class="row"><span>Date</span><span>{{ p.paid_at|dt }}</span></div>
+  <div class="row"><span>Patient</span><span>{{ p.patient_name }}</span></div>
+  <div class="row"><span>Patient ID</span><span>{{ p.patient_id }}</span></div>
+  {% if p.admission_id %}<div class="row"><span>Admission</span><span>#{{ p.admission_id }} · {{ p.ward }}</span></div>{% endif %}
+  <hr>
+  <div class="row"><span>Treatment</span><span>{{ p.description }}</span></div>
+  <hr>
+  <div class="row total"><span>Amount due</span><span>{{ p.amount_due|money }}</span></div>
+  <div class="row"><span>Cash received</span><span>{{ p.cash_received|money }}</span></div>
+  <div class="row total"><span>Change returned</span><span>{{ p.change_returned|money }}</span></div>
+  <div class="row"><span>Payment method</span><span>{{ p.payment_method }}</span></div>
+  <hr>
+  <div class="row"><span>Received by</span><span>{{ p.cashier or '—' }}</span></div>
+  <p class="thanks">Thank you. Please keep this receipt.</p>
+</article>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_ui.html" import avatar %}
+{% block title %}{{ 'Edit patient' if admin_mode else 'My profile' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ 'Edit patient #' ~ patient.id if admin_mode else 'My profile' }}</h1>
+  {% if admin_mode %}<a class="btn btn-ghost" href="{{ url_for('admin_patients') }}">Back to patients</a>{% endif %}
+</div>
+
+<section class="card" aria-labelledby="ph">
+  <h2 id="ph">Photo</h2>
+  <div class="photo-box">
+    {{ avatar(patient.full_name, patient.photo, 'lg') }}
+    <div class="grow">
+      <form method="post" enctype="multipart/form-data" id="photo-form">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="full_name" value="{{ patient.full_name }}">
+        <input type="hidden" name="phone" value="{{ patient.phone }}">
+        <input type="hidden" name="address" value="{{ patient.address }}">
+        {% if admin_mode %}<input type="hidden" name="dob" value="{{ patient.dob }}"><input type="hidden" name="gender" value="{{ patient.gender }}">{% endif %}
+        <label for="photo">{{ 'Change photo' if patient.photo else 'Upload a photo' }}</label>
+        <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="photo-hint">
+        <div class="hint muted" id="photo-hint">JPG, PNG or WebP, up to 2 MB. A clear, front-facing photo works best.</div>
+        <div class="btn-row mt"><button class="btn btn-sm" type="submit">Save photo</button></div>
+      </form>
+      {% if patient.photo %}
+      <form method="post" class="mt" data-confirm="Remove this photo?">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="remove_photo">
+        <button class="btn btn-ghost btn-sm" type="submit">Remove photo</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="dt">
+  <h2 id="dt">Details</h2>
+  <form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="field full"><label for="full_name">Full name</label><input id="full_name" name="full_name" required maxlength="100" value="{{ patient.full_name }}"></div>
+      <div class="field"><label for="email">Email (cannot be changed)</label><input id="email" value="{{ patient.email }}" readonly></div>
+      <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" required maxlength="15" value="{{ patient.phone }}"></div>
+      {% if admin_mode %}
+      <div class="field"><label for="dob">Date of birth</label><input id="dob" name="dob" type="date" required value="{{ patient.dob }}"></div>
+      <div class="field"><label for="gender">Gender</label><select id="gender" name="gender" required>{% for g in ['Male', 'Female', 'Other'] %}<option{% if patient.gender == g %} selected{% endif %}>{{ g }}</option>{% endfor %}</select></div>
+      {% else %}
+      <div class="field"><label for="dob">Date of birth</label><input id="dob" value="{{ patient.dob|dt }}" readonly></div>
+      <div class="field"><label for="gender">Gender</label><input id="gender" value="{{ patient.gender }}" readonly></div>
+      {% endif %}
+      <div class="field full"><label for="address">Address</label><textarea id="address" name="address" required maxlength="255">{{ patient.address }}</textarea></div>
+    </div>
+    <button class="btn" type="submit">Save details</button>
+  </form>
+</section>
+{% endblock %}

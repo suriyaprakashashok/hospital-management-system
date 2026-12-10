@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_ui.html" import avatar %}
+{% block title %}Patients{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Patients</h1>
+  <a class="btn" href="{{ url_for('admin_patient_new') }}">Register patient</a>
+</div>
+<form class="search" method="get" role="search" aria-label="Search patients">
+  <label class="sr-only" for="q">Search by name, email or phone</label>
+  <input id="q" name="q" type="search" value="{{ q }}" placeholder="Search by name, email or phone">
+  <button class="btn" type="submit">Search</button>
+  {% if q %}<a class="btn btn-ghost" href="{{ url_for('admin_patients') }}">Clear</a>{% endif %}
+</form>
+{% if patients %}
+<div class="table-wrap"><table>
+  <caption class="sr-only">Registered patients</caption>
+  <thead><tr><th scope="col">ID</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Phone</th>
+    <th scope="col">Born</th><th scope="col">Gender</th><th scope="col">Registered</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>{% for p in patients %}
+    <tr><td>{{ p.id }}</td><th scope="row"><span class="cell-person">{{ avatar(p.full_name, p.photo, 'sm', p.id) }}{{ p.full_name }}</span></th><td>{{ p.email }}</td><td>{{ p.phone }}</td>
+      <td>{{ p.dob|dt }}</td><td>{{ p.gender }}</td><td>{{ p.created_at|dt }}</td>
+      <td class="actions">
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_patient_edit', patient_id=p.id) }}">Edit<span class="sr-only"> {{ p.full_name }}</span></a>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_admissions', patient_id=p.id) }}">Admit<span class="sr-only"> {{ p.full_name }}</span></a>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_payment_new', patient_id=p.id) }}">Take payment<span class="sr-only"> from {{ p.full_name }}</span></a>
+      </td></tr>
+  {% endfor %}</tbody></table></div>
+{% else %}<p class="empty card">No patients match. Patients can sign up themselves, or you can register one.</p>{% endif %}
+{% endblock %}

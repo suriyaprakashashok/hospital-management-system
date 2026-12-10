@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block content %}
+<section class="card auth-card" aria-labelledby="err-title">
+  <h1 id="err-title">{{ 'Page not found' if code == 404 else 'Something went wrong' }} ({{ code }})</h1>
+  <p>{{ message or 'The request could not be completed.' }}</p>
+  <a class="btn" href="{{ url_for('index') }}">Go to home page</a>
+</section>
+{% endblock %}

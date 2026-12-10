@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Doctors{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Doctors</h1></div>
+
+<section class="card" aria-labelledby="doc-form">
+  <h2 id="doc-form">{{ 'Edit ' ~ editing.full_name if editing else 'Add a doctor' }}</h2>
+  <form method="post" action="{{ url_for('admin_doctor_edit', doctor_id=editing.id) if editing else url_for('admin_doctors') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="field"><label for="full_name">Full name</label>
+        <input id="full_name" name="full_name" required maxlength="100" value="{{ form.get('full_name', '') }}"></div>
+      <div class="field"><label for="specialization">Specialization</label>
+        <input id="specialization" name="specialization" required maxlength="100" value="{{ form.get('specialization', '') }}"></div>
+      <div class="field"><label for="phone">Phone</label>
+        <input id="phone" name="phone" type="tel" required maxlength="15" value="{{ form.get('phone', '') }}"></div>
+      <div class="field"><label for="email">Email (optional)</label>
+        <input id="email" name="email" type="email" maxlength="120" value="{{ form.get('email') or '' }}"></div>
+      <div class="field check full"><input type="checkbox" id="available" name="available" value="1"{% if form.get('available', 1) %} checked{% endif %}>
+        <label for="available">Available for new admissions</label></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" type="submit">{{ 'Save changes' if editing else 'Add doctor' }}</button>
+      {% if editing %}<a class="btn btn-ghost" href="{{ url_for('admin_doctors') }}">Cancel</a>{% endif %}
+    </div>
+  </form>
+</section>
+
+<section aria-labelledby="doc-list">
+  <h2 id="doc-list">All doctors</h2>
+  {% if doctors %}
+  <div class="table-wrap"><table>
+    <caption class="sr-only">Doctors on staff</caption>
+    <thead><tr><th scope="col">Name</th><th scope="col">Specialization</th><th scope="col">Phone</th><th scope="col">Email</th>
+      <th scope="col">Availability</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>{% for d in doctors %}
+      <tr><th scope="row">{{ d.full_name }}</th><td>{{ d.specialization }}</td><td>{{ d.phone }}</td><td>{{ d.email or '—' }}</td>
+        <td><span class="badge {{ 'badge-ok' if d.available else 'badge-off' }}">{{ 'Available' if d.available else 'Unavailable' }}</span></td>
+        <td class="actions">
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_doctor_edit', doctor_id=d.id) }}#doc-form">Edit<span class="sr-only"> {{ d.full_name }}</span></a>
+          <form method="post" action="{{ url_for('admin_doctor_delete', doctor_id=d.id) }}" data-confirm="Remove {{ d.full_name }}? This cannot be undone.">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-danger btn-sm" type="submit">Delete<span class="sr-only"> {{ d.full_name }}</span></button>
+          </form></td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<p class="empty card">No doctors yet. Add the first one above.</p>{% endif %}
+</section>
+{% endblock %}

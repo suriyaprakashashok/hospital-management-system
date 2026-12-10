@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+
+# Environment & secrets
+.env
+.env.local
+
+# Patient uploads
+static/uploads/patients/*
+!static/uploads/patients/.gitkeep
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Node / OS
+node_modules/
+.DS_Store
+Thumbs.db

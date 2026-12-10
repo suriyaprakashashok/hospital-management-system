@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, page_band %}
+{% set wide = true %}
+{% block title %}About us{% endblock %}
+{% block content %}
+{{ page_band('About ' ~ hospital_name, 'A hospital built around clear communication, skilled doctors and respect for every patient.') }}
+<section class="section" aria-labelledby="mission">
+  <div class="container split">
+    <div>
+      <h2 id="mission">Our mission</h2>
+      <p>We exist to give every patient timely, honest and compassionate care. That means short waits where we can manage them, plain-language explanations, and a billing process you can follow line by line.</p>
+      <p>Our doctors, nurses and front-desk team work as one unit, and our patient portal keeps your appointments, admissions and receipts in a single place.</p>
+      <div class="btn-row"><a class="btn" href="{{ url_for('services') }}">Our services</a><a class="btn btn-ghost" href="{{ url_for('contact') }}">Contact us</a></div>
+    </div>
+    <img src="{{ site_img('about') }}" alt="A heart with a pulse line beside an appointment confirmation and a secure records badge" width="560" height="440">
+  </div>
+</section>
+<section class="section alt" aria-labelledby="values">
+  <div class="container">
+    <div class="section-head"><h2 id="values">What we stand for</h2></div>
+    <div class="grid-4">
+      <article class="svc"><span class="ico">{{ icon('heart', 26) }}</span><h3>Compassion</h3><p>We treat people, not just conditions, and we listen before we advise.</p></article>
+      <article class="svc"><span class="ico">{{ icon('shield', 26) }}</span><h3>Safety &amp; privacy</h3><p>Your records are private. Only you and authorised staff can see them.</p></article>
+      <article class="svc"><span class="ico">{{ icon('file', 26) }}</span><h3>Transparency</h3><p>Costs are explained up front and every payment is recorded on a receipt.</p></article>
+      <article class="svc"><span class="ico">{{ icon('user', 26) }}</span><h3>Access for all</h3><p>Adjustable text, high contrast and keyboard-friendly pages are built in.</p></article>
+    </div>
+  </div>
+</section>
+<section class="section" aria-labelledby="visit">
+  <div class="container">
+    <div class="cta-band on-dark">
+      <div><h2 id="visit">Visit us</h2><p>{{ hospital.address }} · {{ hospital.hours }}</p></div>
+      <a class="btn btn-sun" href="https://www.google.com/maps/search/?api=1&amp;query={{ (hospital_name ~ ' ' ~ hospital.address)|urlencode }}">{{ icon('pin', 18) }} Get directions</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

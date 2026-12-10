@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, page_band %}
+{% set wide = true %}
+{% block title %}Contact us{% endblock %}
+{% block content %}
+{{ page_band('Contact us', 'Call, email or send a message. We usually reply within one working day.') }}
+<section class="section" aria-label="Contact details and form">
+  <div class="container contact-grid">
+    <div class="card" aria-labelledby="det">
+      <h2 id="det">Get in touch</h2>
+      <ul class="contact-list">
+        <li><span class="ico">{{ icon('phone', 22) }}</span><span><strong>Telephone</strong><a href="{{ hospital.phone|telhref }}">{{ hospital.phone }}</a></span></li>
+        {% if hospital.mobile %}<li><span class="ico">{{ icon('phone', 22) }}</span><span><strong>Mobile</strong><a href="{{ hospital.mobile|telhref }}">{{ hospital.mobile }}</a></span></li>{% endif %}
+        <li><span class="ico">{{ icon('mail', 22) }}</span><span><strong>Email</strong><a href="mailto:{{ hospital.email }}">{{ hospital.email }}</a></span></li>
+        <li><span class="ico">{{ icon('pin', 22) }}</span><span><strong>Address</strong>{{ hospital.address }}<br><a href="https://www.google.com/maps/search/?api=1&amp;query={{ (hospital_name ~ ' ' ~ hospital.address)|urlencode }}">Get directions</a></span></li>
+        <li><span class="ico">{{ icon('clock', 22) }}</span><span><strong>Hours</strong>{{ hospital.hours }}</span></li>
+      </ul>
+    </div>
+    <div class="card" aria-labelledby="msg">
+      <h2 id="msg">Send us a message</h2>
+      <form method="post" action="{{ url_for('contact') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <div class="hp" aria-hidden="true"><label for="website">Leave this field empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+        <div class="form-grid">
+          <div class="field"><label for="name">Your name</label><input id="name" name="name" required maxlength="100" autocomplete="name" value="{{ form.get('name', '') }}"></div>
+          <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required maxlength="120" autocomplete="email" value="{{ form.get('email', '') }}"></div>
+          <div class="field"><label for="phone">Phone (optional)</label><input id="phone" name="phone" type="tel" maxlength="15" autocomplete="tel" value="{{ form.get('phone', '') }}"></div>
+          <div class="field"><label for="subject">Subject</label><input id="subject" name="subject" required maxlength="150" value="{{ form.get('subject', '') }}"></div>
+          <div class="field full"><label for="message">Message</label><textarea id="message" name="message" required minlength="10" maxlength="2000">{{ form.get('message', '') }}</textarea></div>
+        </div>
+        <button class="btn" type="submit">Send message</button>
+      </form>
+      <p class="muted mt">For emergencies please call {{ hospital.phone }} instead of writing to us.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

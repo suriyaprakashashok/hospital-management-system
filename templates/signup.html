@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Register patient' if admin_mode else 'Create account' }}{% endblock %}
+{% block content %}
+<section class="auth-split" style="max-width:1100px" aria-labelledby="su-title">
+  <div class="auth-aside on-dark">
+    <h2>{{ 'Register a walk-in patient' if admin_mode else 'Join ' ~ hospital_name }}</h2>
+    <p>{{ 'Give the patient the temporary password so they can sign in later.' if admin_mode else 'One account for appointments, admissions and receipts. Adding a photo is optional.' }}</p>
+    <img src="{{ site_img('about') }}" alt="" width="560" height="440">
+  </div>
+  <div class="auth-main">
+    <h1 id="su-title">{{ 'Register a patient' if admin_mode else 'Create your patient account' }}</h1>
+    <p class="muted">All fields are required except the photo.</p>
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('admin_patient_new' if admin_mode else 'signup') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="form-grid">
+        <div class="field full"><label for="full_name">Full name</label>
+          <input id="full_name" name="full_name" required maxlength="100" autocomplete="name" value="{{ form.get('full_name', '') }}"></div>
+        <div class="field"><label for="email">Email address</label>
+          <input id="email" name="email" type="email" required maxlength="120" autocomplete="email" value="{{ form.get('email', '') }}"></div>
+        <div class="field"><label for="phone">Phone</label>
+          <input id="phone" name="phone" type="tel" required maxlength="15" autocomplete="tel" value="{{ form.get('phone', '') }}"></div>
+        <div class="field"><label for="dob">Date of birth</label>
+          <input id="dob" name="dob" type="date" required autocomplete="bday" value="{{ form.get('dob', '') }}"></div>
+        <div class="field"><label for="gender">Gender</label>
+          <select id="gender" name="gender" required>
+            <option value="">Select…</option>
+            {% for g in ['Male', 'Female', 'Other'] %}<option{% if form.get('gender') == g %} selected{% endif %}>{{ g }}</option>{% endfor %}
+          </select></div>
+        <div class="field full"><label for="address">Address</label>
+          <textarea id="address" name="address" required maxlength="255" autocomplete="street-address">{{ form.get('address', '') }}</textarea></div>
+        <div class="field full"><label for="photo">Profile photo (optional)</label>
+          <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-hint">
+          <div class="hint" id="photo-hint">JPG, PNG or WebP, up to 2 MB.</div></div>
+        <div class="field"><label for="password">{{ 'Temporary password' if admin_mode else 'Password' }}</label>
+          <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password" aria-describedby="pw-hint">
+          <div class="hint" id="pw-hint">At least 8 characters with a letter and a number.</div></div>
+        <div class="field"><label for="confirm_password">Confirm password</label>
+          <input id="confirm_password" name="confirm_password" type="password" required minlength="8" autocomplete="new-password"></div>
+        <div class="field check full"><input type="checkbox" id="show-pw" data-show-password="#password, #confirm_password"><label for="show-pw">Show passwords</label></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" type="submit">{{ 'Register patient' if admin_mode else 'Create account' }}</button>
+        {% if admin_mode %}<a class="btn btn-ghost" href="{{ url_for('admin_patients') }}">Cancel</a>{% endif %}
+      </div>
+    </form>
+    {% if not admin_mode %}<p class="mt muted">Already registered? <a href="{{ url_for('login') }}">Sign in</a></p>{% endif %}
+  </div>
+</section>
+{% endblock %}

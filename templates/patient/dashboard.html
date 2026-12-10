@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_ui.html" import avatar %}
+{% block title %}My dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Hello, {{ patient.full_name.split(' ')[0] }}</h1></div>
+
+<section class="stats" aria-label="Summary">
+  <div class="stat"><span class="num">{{ 'Admitted' if current else 'Not admitted' }}</span><span class="label">Current status</span></div>
+  <div class="stat"><span class="num">{{ admissions|length }}</span><span class="label">Admissions on record</span></div>
+  <div class="stat"><span class="num">{{ total_paid|money }}</span><span class="label">Total paid in cash</span></div>
+</section>
+
+<div class="grid-2">
+  <section class="card" aria-labelledby="prof">
+    <h2 id="prof">My details</h2>
+    <p><span class="cell-person">{{ avatar(patient.full_name, patient.photo, 'lg') }}<a href="{{ url_for('patient_profile') }}">Edit profile &amp; photo</a></span></p>
+    <dl class="facts">
+      <dt>Patient ID</dt><dd>{{ patient.id }}</dd>
+      <dt>Email</dt><dd>{{ patient.email }}</dd>
+      <dt>Phone</dt><dd>{{ patient.phone }}</dd>
+      <dt>Date of birth</dt><dd>{{ patient.dob|dt }}</dd>
+      <dt>Gender</dt><dd>{{ patient.gender }}</dd>
+      <dt>Address</dt><dd>{{ patient.address }}</dd>
+    </dl>
+  </section>
+  <section class="card" aria-labelledby="cur">
+    <h2 id="cur">Current admission</h2>
+    {% if current %}
+    <dl class="facts">
+      <dt>Doctor</dt><dd>{{ current.doctor_name }} ({{ current.specialization }})</dd>
+      <dt>Ward</dt><dd>{{ current.ward }}</dd>
+      <dt>Reason</dt><dd>{{ current.reason }}</dd>
+      <dt>Since</dt><dd>{{ current.admitted_on|dt }}</dd>
+    </dl>
+    {% else %}<p class="empty">You are not currently admitted.</p>{% endif %}
+  </section>
+</div>
+
+<section class="card" aria-labelledby="hist">
+  <h2 id="hist">Admission history</h2>
+  {% if admissions %}
+  <div class="table-wrap"><table>
+    <caption class="sr-only">Your admissions, newest first</caption>
+    <thead><tr><th scope="col">Admitted</th><th scope="col">Discharged</th><th scope="col">Doctor</th><th scope="col">Ward</th><th scope="col">Reason</th><th scope="col">Status</th></tr></thead>
+    <tbody>{% for a in admissions %}
+      <tr><td>{{ a.admitted_on|dt }}</td><td>{{ a.discharged_on|dt }}</td><td>{{ a.doctor_name }}</td><td>{{ a.ward }}</td><td>{{ a.reason }}</td>
+      <td><span class="badge {{ 'badge-warn' if a.status == 'Admitted' else 'badge-ok' }}">{{ a.status }}</span></td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<p class="empty">No admissions yet.</p>{% endif %}
+</section>
+
+<section class="card" aria-labelledby="pays">
+  <h2 id="pays">My receipts</h2>
+  {% if payments %}
+  <div class="table-wrap"><table>
+    <caption class="sr-only">Your cash payments, newest first</caption>
+    <thead><tr><th scope="col">Receipt</th><th scope="col">Date</th><th scope="col">Treatment</th><th scope="col">Amount</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>{% for p in payments %}
+      <tr><th scope="row">{{ p.receipt_no }}</th><td>{{ p.paid_at|dt }}</td><td>{{ p.description }}</td><td>{{ p.amount_due|money }}</td>
+      <td><a href="{{ url_for('patient_receipt', payment_id=p.id) }}">View receipt<span class="sr-only"> {{ p.receipt_no }}</span></a></td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<p class="empty">No payments yet. Receipts appear here after you pay at the front desk.</p>{% endif %}
+</section>
+{% endblock %}

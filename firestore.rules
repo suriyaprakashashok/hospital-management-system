@@ -1,0 +1,496 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: doctors_public
+    // Document ID: {doctorId} (matches doctors/{doctorId})
+    // Fields (non-PII only):
+    //   - full_name: string (required, 2..100 chars)
+    //   - specialization: string (required, 2..100 chars)
+    //   - available: bool (required)
+    //   - createdAt: timestamp (required, == request.time on create, immutable on update)
+    //
+    // Collection: doctors
+    // Document ID: {doctorId}
+    // Fields (admin-only, contains PII):
+    //   - full_name: string (required, 2..100 chars)
+    //   - specialization: string (required, 2..100 chars)
+    //   - phone: string (required, 7..15 chars, ^[0-9+\s-]{7,15}$)
+    //   - email: string|null (required key, valid email <= 120 chars or null)
+    //   - available: bool (required)
+    //   - createdAt: timestamp (required, == request.time on create, immutable on update)
+    //
+    // Collection: contact_messages
+    // Document ID: {messageId}
+    // Fields:
+    //   - name: string (required, 2..100 chars, immutable)
+    //   - email: string (required, valid email <= 120 chars, immutable)
+    //   - phone: string|null (required key, valid phone 7..15 chars or null, immutable)
+    //   - subject: string (required, 3..150 chars, immutable)
+    //   - message: string (required, 10..2000 chars, immutable)
+    //   - isRead: bool (required, false on create, true on admin update)
+    //   - createdAt: timestamp (required, == request.time on create, immutable on update)
+    //
+    // Collection: users
+    // Document ID: {uid} (matches Firebase Auth UID)
+    // Fields:
+    //   - uid: string (required, == document ID, immutable)
+    //   - role: string (required, 'patient' | 'admin', immutable)
+    //   - patientCode: string (required, 3..20 chars, immutable)
+    //   - full_name: string (required, 2..100 chars)
+    //   - email: string (required, valid email <= 120 chars, immutable)
+    //   - phone: string (required, valid phone 7..15 chars)
+    //   - dob: string (required, YYYY-MM-DD, immutable for patients; admin-editable for patient docs)
+    //   - gender: string (required, 'Male' | 'Female' | 'Other', immutable for patients; admin-editable for patient docs)
+    //   - address: string (required, 5..255 chars)
+    //   - photo: string|null (required key, base64 image data URL <= 150000 chars or null)
+    //   - createdAt: timestamp (required, == request.time on create, immutable on update)
+    //
+    // Collection: appointment_slots
+    // Document ID: {slotKey} ({doctorId}_{apptDate}_{slot})
+    // Fields (non-PII slot lock):
+    //   - doctorId: string (required, 1..128 chars)
+    //   - apptDate: string (required, YYYY-MM-DD)
+    //   - slot: string (required, HH:MM in 09:00..16:30 30-min increments)
+    //   - bookedBy: string (required, == request.auth.uid on create)
+    //   - appointmentId: string (required, 1..128 chars)
+    //   - createdAt: timestamp (required, == request.time on create)
+    //
+    // Collection: appointments
+    // Document ID: {appointmentId}
+    // Fields:
+    //   - patientId: string (required, == request.auth.uid on create, immutable)
+    //   - patientName: string (required, 2..100 chars, immutable)
+    //   - patientPhone: string (required, valid phone 7..15 chars, immutable)
+    //   - doctorId: string (required, 1..128 chars, immutable)
+    //   - doctorName: string (required, 2..100 chars, immutable)
+    //   - specialization: string (required, 2..100 chars, immutable)
+    //   - apptDate: string (required, YYYY-MM-DD, immutable)
+    //   - slot: string (required, HH:MM in 09:00..16:30 30-min increments, immutable)
+    //   - slotKey: string (required, == doctorId + '_' + apptDate + '_' + slot, immutable)
+    //   - reason: string (required, 3..255 chars, immutable)
+    //   - status: string (required, 'Pending' | 'Confirmed' | 'Completed' | 'Cancelled')
+    //   - createdAt: timestamp (required, == request.time on create, immutable)
+    //
+    // Collection: admissions
+    // Document ID: {admissionId}
+    // Fields:
+    //   - patientId: string (required, 1..128 chars, immutable)
+    //   - patientName: string (required, 2..100 chars, immutable)
+    //   - doctorId: string (required, 1..128 chars, immutable)
+    //   - doctorName: string (required, 2..100 chars, immutable)
+    //   - specialization: string (required, 2..100 chars, immutable)
+    //   - ward: string (required, 1..50 chars, immutable)
+    //   - reason: string (required, 3..255 chars, immutable)
+    //   - status: string (required, 'Admitted' | 'Discharged')
+    //   - admittedOn: timestamp (required, == request.time on create, immutable)
+    //   - dischargedOn: timestamp|null (required key, null when Admitted, == request.time on discharge)
+    //   - admittedBy: string (required, == request.auth.uid on create, immutable)
+    //
+    // Collection: payments
+    // Document ID: {paymentId}
+    // Fields (append-only, updates and deletes denied):
+    //   - receiptNo: string (required, 3..40 chars, ^RCP-[A-Za-z0-9-]+$)
+    //   - patientId: string (required, 1..128 chars)
+    //   - patientName: string (required, 2..100 chars)
+    //   - patientPhone: string (required, valid phone 7..15 chars)
+    //   - patientCode: string (required, 3..20 chars)
+    //   - admissionId: string|null (required key, 1..128 chars or null)
+    //   - ward: string|null (required key, 1..50 chars or null)
+    //   - description: string (required, 3..255 chars)
+    //   - amountDue: number (required, > 0 && <= 9999999.99)
+    //   - cashReceived: number (required, >= amountDue && <= 9999999.99)
+    //   - changeReturned: number (required, >= 0 && <= 9999999.99, matches cashReceived - amountDue)
+    //   - paymentMethod: string (required, == 'Cash')
+    //   - paidAt: timestamp (required, == request.time)
+    //   - receivedBy: string (required, == request.auth.uid)
+    //   - cashierName: string (required, 2..100 chars)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    function isBootstrapAdmin() {
+      return isAuthenticated() &&
+        'email' in request.auth.token &&
+        request.auth.token.email == 'admin@carepointhospital.example';
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        ('admin' in request.auth.token && request.auth.token.admin == true) ||
+        ('role' in request.auth.token && request.auth.token.role == 'admin') ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function validStringValue(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return validStringValue(request.resource.data[field], minLen, maxLen);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 120 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidPhone(phone) {
+      return phone is string &&
+        phone.size() >= 7 &&
+        phone.size() <= 15 &&
+        phone.matches("^[0-9+\\s-]{7,15}$");
+    }
+
+    function isValidIsoDateOnly(dateStr) {
+      return dateStr is string &&
+        dateStr.size() == 10 &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    function isValidSlot(slotStr) {
+      return slotStr is string &&
+        slotStr.size() == 5 &&
+        slotStr.matches("^(09|1[0-6]):(00|30)$");
+    }
+
+    function isValidPhoto(photo) {
+      return photo == null ||
+        (photo is string &&
+         photo.size() > 0 &&
+         photo.size() <= 150000 &&
+         photo.matches("^data:image/(jpeg|png|webp);base64,.*"));
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidDoctorPublic(data) {
+      return data.keys().hasAll(['full_name', 'specialization', 'available', 'createdAt']) &&
+        data.keys().hasOnly(['full_name', 'specialization', 'available', 'createdAt']) &&
+        validStringValue(data.full_name, 2, 100) &&
+        validStringValue(data.specialization, 2, 100) &&
+        data.available is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidDoctor(data) {
+      return data.keys().hasAll(['full_name', 'specialization', 'phone', 'email', 'available', 'createdAt']) &&
+        data.keys().hasOnly(['full_name', 'specialization', 'phone', 'email', 'available', 'createdAt']) &&
+        validStringValue(data.full_name, 2, 100) &&
+        validStringValue(data.specialization, 2, 100) &&
+        isValidPhone(data.phone) &&
+        (data.email == null || isValidEmail(data.email)) &&
+        data.available is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['name', 'email', 'phone', 'subject', 'message', 'isRead', 'createdAt']) &&
+        data.keys().hasOnly(['name', 'email', 'phone', 'subject', 'message', 'isRead', 'createdAt']) &&
+        validStringValue(data.name, 2, 100) &&
+        isValidEmail(data.email) &&
+        (data.phone == null || isValidPhone(data.phone)) &&
+        validStringValue(data.subject, 3, 150) &&
+        validStringValue(data.message, 10, 2000) &&
+        data.isRead is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUser(data, docUid) {
+      return data.keys().hasAll([
+          'uid', 'role', 'patientCode', 'full_name', 'email',
+          'phone', 'dob', 'gender', 'address', 'photo', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'role', 'patientCode', 'full_name', 'email',
+          'phone', 'dob', 'gender', 'address', 'photo', 'createdAt'
+        ]) &&
+        data.uid is string && data.uid == docUid &&
+        data.role in ['patient', 'admin'] &&
+        validStringValue(data.patientCode, 3, 20) &&
+        validStringValue(data.full_name, 2, 100) &&
+        isValidEmail(data.email) &&
+        isValidPhone(data.phone) &&
+        isValidIsoDateOnly(data.dob) &&
+        data.gender in ['Male', 'Female', 'Other'] &&
+        validStringValue(data.address, 5, 255) &&
+        isValidPhoto(data.photo) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAppointmentSlot(data, slotKey) {
+      return data.keys().hasAll(['doctorId', 'apptDate', 'slot', 'bookedBy', 'appointmentId', 'createdAt']) &&
+        data.keys().hasOnly(['doctorId', 'apptDate', 'slot', 'bookedBy', 'appointmentId', 'createdAt']) &&
+        validStringValue(data.doctorId, 1, 128) &&
+        isValidIsoDateOnly(data.apptDate) &&
+        isValidSlot(data.slot) &&
+        validStringValue(data.bookedBy, 1, 128) &&
+        validStringValue(data.appointmentId, 1, 128) &&
+        slotKey == data.doctorId + '_' + data.apptDate + '_' + data.slot &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAppointment(data) {
+      return data.keys().hasAll([
+          'patientId', 'patientName', 'patientPhone', 'doctorId', 'doctorName',
+          'specialization', 'apptDate', 'slot', 'slotKey', 'reason', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'patientId', 'patientName', 'patientPhone', 'doctorId', 'doctorName',
+          'specialization', 'apptDate', 'slot', 'slotKey', 'reason', 'status', 'createdAt'
+        ]) &&
+        validStringValue(data.patientId, 1, 128) &&
+        validStringValue(data.patientName, 2, 100) &&
+        isValidPhone(data.patientPhone) &&
+        validStringValue(data.doctorId, 1, 128) &&
+        validStringValue(data.doctorName, 2, 100) &&
+        validStringValue(data.specialization, 2, 100) &&
+        isValidIsoDateOnly(data.apptDate) &&
+        isValidSlot(data.slot) &&
+        data.slotKey is string &&
+        data.slotKey == data.doctorId + '_' + data.apptDate + '_' + data.slot &&
+        validStringValue(data.reason, 3, 255) &&
+        data.status in ['Pending', 'Confirmed', 'Completed', 'Cancelled'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdmission(data) {
+      return data.keys().hasAll([
+          'patientId', 'patientName', 'doctorId', 'doctorName', 'specialization',
+          'ward', 'reason', 'status', 'admittedOn', 'dischargedOn', 'admittedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'patientId', 'patientName', 'doctorId', 'doctorName', 'specialization',
+          'ward', 'reason', 'status', 'admittedOn', 'dischargedOn', 'admittedBy'
+        ]) &&
+        validStringValue(data.patientId, 1, 128) &&
+        validStringValue(data.patientName, 2, 100) &&
+        validStringValue(data.doctorId, 1, 128) &&
+        validStringValue(data.doctorName, 2, 100) &&
+        validStringValue(data.specialization, 2, 100) &&
+        validStringValue(data.ward, 1, 50) &&
+        validStringValue(data.reason, 3, 255) &&
+        data.status in ['Admitted', 'Discharged'] &&
+        data.admittedOn is timestamp &&
+        ((data.status == 'Admitted' && data.dischargedOn == null) ||
+         (data.status == 'Discharged' && data.dischargedOn is timestamp)) &&
+        validStringValue(data.admittedBy, 1, 128);
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll([
+          'receiptNo', 'patientId', 'patientName', 'patientPhone', 'patientCode',
+          'admissionId', 'ward', 'description', 'amountDue', 'cashReceived',
+          'changeReturned', 'paymentMethod', 'paidAt', 'receivedBy', 'cashierName'
+        ]) &&
+        data.keys().hasOnly([
+          'receiptNo', 'patientId', 'patientName', 'patientPhone', 'patientCode',
+          'admissionId', 'ward', 'description', 'amountDue', 'cashReceived',
+          'changeReturned', 'paymentMethod', 'paidAt', 'receivedBy', 'cashierName'
+        ]) &&
+        validStringValue(data.receiptNo, 3, 40) &&
+        data.receiptNo.matches("^RCP-[A-Za-z0-9-]+$") &&
+        validStringValue(data.patientId, 1, 128) &&
+        validStringValue(data.patientName, 2, 100) &&
+        isValidPhone(data.patientPhone) &&
+        validStringValue(data.patientCode, 3, 20) &&
+        (data.admissionId == null || validStringValue(data.admissionId, 1, 128)) &&
+        (data.ward == null || validStringValue(data.ward, 1, 50)) &&
+        validStringValue(data.description, 3, 255) &&
+        data.amountDue is number && data.amountDue > 0 && data.amountDue <= 9999999.99 &&
+        data.cashReceived is number && data.cashReceived >= data.amountDue && data.cashReceived <= 9999999.99 &&
+        data.changeReturned is number && data.changeReturned >= 0 && data.changeReturned <= 9999999.99 &&
+        math.abs((data.cashReceived - data.amountDue) - data.changeReturned) < 0.02 &&
+        data.paymentMethod == 'Cash' &&
+        data.paidAt is timestamp &&
+        validStringValue(data.receivedBy, 1, 128) &&
+        validStringValue(data.cashierName, 2, 100);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Public non-PII doctor directory (explicit public read requirement)
+    match /doctors_public/{doctorId} {
+      allow read: if true;
+      allow create: if isAdmin() &&
+        isValidDoctorPublic(request.resource.data) &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isAdmin() &&
+        isValidDoctorPublic(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Admin-only full doctor records (contains phone/email PII)
+    match /doctors/{doctorId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidDoctor(request.resource.data) &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isAdmin() &&
+        isValidDoctor(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Public contact form submission (explicit unauthenticated create only; admin-only read/update/delete)
+    match /contact_messages/{messageId} {
+      allow read: if isAdmin();
+      allow create: if isValidContactMessage(request.resource.data) &&
+        request.resource.data.isRead == false &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isAdmin() &&
+        isValidContactMessage(request.resource.data) &&
+        areImmutableFieldsUnchanged(['name', 'email', 'phone', 'subject', 'message', 'createdAt']) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead']) &&
+        request.resource.data.isRead == true;
+      allow delete: if isAdmin();
+    }
+
+    // Patient and admin user profiles
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isAuthenticated() &&
+        isValidUser(request.resource.data, uid) &&
+        request.resource.data.createdAt == request.time &&
+        (
+          (isOwner(uid) && request.resource.data.role == 'patient') ||
+          (request.resource.data.role == 'admin' &&
+           ((isOwner(uid) && isBootstrapAdmin() && !exists(/databases/$(database)/documents/users/$(uid))) ||
+            isAdmin()))
+        );
+      allow update: if isAuthenticated() &&
+        isValidUser(request.resource.data, uid) &&
+        areImmutableFieldsUnchanged(['uid', 'role', 'patientCode', 'email', 'createdAt']) &&
+        (
+          (isOwner(uid) &&
+           areImmutableFieldsUnchanged(['dob', 'gender']) &&
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['full_name', 'phone', 'address', 'photo'])) ||
+          (isAdmin() &&
+           resource.data.role == 'patient' &&
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['full_name', 'phone', 'address', 'dob', 'gender', 'photo']))
+        );
+      allow delete: if false;
+    }
+
+    // Non-PII appointment slot locks (prevent double booking)
+    match /appointment_slots/{slotKey} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+        isValidAppointmentSlot(request.resource.data, slotKey) &&
+        request.resource.data.bookedBy == request.auth.uid &&
+        request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAuthenticated() &&
+        (resource.data.bookedBy == request.auth.uid || isAdmin());
+    }
+
+    // Patient appointments
+    match /appointments/{appointmentId} {
+      allow read: if isAdmin() ||
+        (isAuthenticated() && resource.data.patientId == request.auth.uid);
+      allow create: if isAuthenticated() &&
+        isValidAppointment(request.resource.data) &&
+        request.resource.data.patientId == request.auth.uid &&
+        request.resource.data.status == 'Pending' &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isAuthenticated() &&
+        isValidAppointment(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+        (
+          (resource.data.patientId == request.auth.uid &&
+           resource.data.status in ['Pending', 'Confirmed'] &&
+           request.resource.data.status == 'Cancelled') ||
+          (isAdmin() &&
+           ((resource.data.status == 'Pending' && request.resource.data.status in ['Confirmed', 'Cancelled']) ||
+            (resource.data.status == 'Confirmed' && request.resource.data.status in ['Completed', 'Cancelled'])))
+        );
+      allow delete: if false;
+    }
+
+    // Patient admissions
+    match /admissions/{admissionId} {
+      allow read: if isAdmin() ||
+        (isAuthenticated() && resource.data.patientId == request.auth.uid);
+      allow create: if isAdmin() &&
+        isValidAdmission(request.resource.data) &&
+        request.resource.data.status == 'Admitted' &&
+        request.resource.data.admittedOn == request.time &&
+        request.resource.data.dischargedOn == null &&
+        request.resource.data.admittedBy == request.auth.uid;
+      allow update: if isAdmin() &&
+        isValidAdmission(request.resource.data) &&
+        resource.data.status == 'Admitted' &&
+        request.resource.data.status == 'Discharged' &&
+        request.resource.data.dischargedOn == request.time &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'dischargedOn']);
+      allow delete: if false;
+    }
+
+    // Cash payment receipts (append-only)
+    match /payments/{paymentId} {
+      allow read: if isAdmin() ||
+        (isAuthenticated() && resource.data.patientId == request.auth.uid);
+      allow create: if isAdmin() &&
+        isValidPayment(request.resource.data) &&
+        request.resource.data.paidAt == request.time &&
+        request.resource.data.receivedBy == request.auth.uid;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Default deny for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

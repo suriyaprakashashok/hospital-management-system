@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, avatar %}
+{% block title %}My home{% endblock %}
+{% block content %}
+<section class="welcome on-dark" aria-labelledby="wl">
+  {{ avatar(patient.full_name, patient.photo, 'xl') }}
+  <div class="grow">
+    <h1 id="wl">Welcome back, {{ patient.full_name.split(' ')[0] }}</h1>
+    <p>{{ today.strftime('%A, %d %B %Y') }}</p>
+    <div class="chips">
+      <span class="chip">{{ icon('user', 16) }} Patient ID {{ patient.id }}</span>
+      <span class="chip">{{ icon('calendar', 16) }} {{ upcoming|length }} upcoming visit{{ '' if upcoming|length == 1 else 's' }}</span>
+      {% if current %}<span class="chip">{{ icon('emergency', 16) }} Currently admitted</span>{% endif %}
+    </div>
+  </div>
+  <a class="btn btn-sun" href="{{ url_for('patient_appointments') }}">Book appointment</a>
+</section>
+
+<h2 class="sr-only">Quick actions</h2>
+<div class="tiles">
+  <a class="tile" href="{{ url_for('patient_appointments') }}"><span class="ico">{{ icon('calendar', 24) }}</span><strong>Appointments</strong><span class="sub">Book or cancel a visit</span></a>
+  <a class="tile" href="{{ url_for('patient_dashboard') }}"><span class="ico">{{ icon('file', 24) }}</span><strong>My records</strong><span class="sub">Admissions &amp; receipts</span></a>
+  <a class="tile" href="{{ url_for('patient_profile') }}"><span class="ico">{{ icon('camera', 24) }}</span><strong>My profile</strong><span class="sub">Details and photo</span></a>
+  <a class="tile" href="{{ url_for('public_doctors') }}"><span class="ico">{{ icon('stethoscope', 24) }}</span><strong>Our doctors</strong><span class="sub">Find a specialist</span></a>
+  <a class="tile" href="{{ url_for('contact') }}"><span class="ico">{{ icon('phone', 24) }}</span><strong>Contact us</strong><span class="sub">{{ hospital.phone }}</span></a>
+</div>
+
+<div class="grid-2">
+  <section class="card" aria-labelledby="up">
+    <h2 id="up">Upcoming appointments</h2>
+    {% if upcoming %}
+      {% for a in upcoming %}
+      <div class="appt">
+        <div class="when"><b>{{ a.appt_date.strftime('%d') }}</b>{{ a.appt_date.strftime('%b') }}</div>
+        <div><strong>{{ a.doctor_name }}</strong><br><span class="muted">{{ a.specialization }} · {{ a.slot|slot12 }}</span></div>
+        <span class="badge {{ 'badge-ok' if a.status == 'Confirmed' else 'badge-warn' }}" style="margin-left:auto">{{ a.status }}</span>
+      </div>
+      {% endfor %}
+      <p class="mt"><a href="{{ url_for('patient_appointments') }}">Manage appointments</a></p>
+    {% else %}
+      <p class="empty">No upcoming visits. <a href="{{ url_for('patient_appointments') }}">Book one now</a>.</p>
+    {% endif %}
+  </section>
+  <section class="card" aria-labelledby="st">
+    <h2 id="st">Your care at a glance</h2>
+    {% if current %}
+      <dl class="facts"><dt>Status</dt><dd><span class="badge badge-warn">Admitted</span></dd><dt>Doctor</dt><dd>{{ current.doctor_name }}</dd><dt>Ward</dt><dd>{{ current.ward }}</dd><dt>Since</dt><dd>{{ current.admitted_on|dt }}</dd></dl>
+    {% else %}
+      <p class="muted">You are not currently admitted.</p>
+    {% endif %}
+    {% if last_payment %}
+      <hr style="border:0;border-top:1px solid var(--border);margin:1rem 0">
+      <p style="margin:0">Latest receipt <strong>{{ last_payment.receipt_no }}</strong> for {{ last_payment.amount_due|money }} on {{ last_payment.paid_at|dt }}.
+        <a href="{{ url_for('patient_receipt', payment_id=last_payment.id) }}">View receipt</a></p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

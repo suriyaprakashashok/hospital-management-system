@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon %}
+{% set is_admin = role == 'admin' %}
+{% block title %}{{ 'Staff' if is_admin else 'Patient' }} login{% endblock %}
+{% block content %}
+<section class="auth-split" aria-labelledby="login-title">
+  <div class="auth-aside on-dark">
+    <h2>{{ 'Staff portal' if is_admin else 'Welcome back' }}</h2>
+    <p>{{ 'Manage patients, admissions, doctors, appointments and cash payments.' if is_admin else 'Sign in to book appointments, see your admissions and download receipts.' }}</p>
+    <img src="{{ site_img('hero') }}" alt="" width="640" height="540">
+  </div>
+  <div class="auth-main">
+    <h1 id="login-title">{{ 'Staff sign in' if is_admin else 'Patient sign in' }}</h1>
+    <form method="post" action="{{ url_for('admin_login' if is_admin else 'login') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="identifier">{{ 'Username' if is_admin else 'Email address' }}</label>
+        <input id="identifier" name="identifier" required autofocus type="{{ 'text' if is_admin else 'email' }}" autocomplete="{{ 'username' if is_admin else 'email' }}">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password">
+      </div>
+      <div class="field check"><input type="checkbox" id="show-pw" data-show-password="#password"><label for="show-pw">Show password</label></div>
+      <button class="btn" type="submit">Sign in</button>
+    </form>
+    <p class="mt muted">
+      {% if is_admin %}Not staff? <a href="{{ url_for('login') }}">Patient login</a>
+      {% else %}New here? <a href="{{ url_for('signup') }}">Create an account</a> · <a href="{{ url_for('admin_login') }}">Staff login</a>{% endif %}
+    </p>
+  </div>
+</section>
+{% endblock %}

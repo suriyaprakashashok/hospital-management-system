@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" role="img" aria-labelledby="t">
+<title id="t">Illustration of a heart with a pulse line, a calendar and a shield</title>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d4ed8"/><stop offset="1" stop-color="#0e9f8e"/></linearGradient>
+</defs>
+<rect width="560" height="440" rx="28" fill="url(#bg)"/>
+<circle cx="450" cy="70" r="90" fill="#fff" fill-opacity=".08"/><circle cx="90" cy="380" r="110" fill="#fff" fill-opacity=".08"/>
+<rect x="150" y="90" width="260" height="240" rx="28" fill="#fff"/>
+<path d="M280 280S196 228 196 172a44 44 0 0 1 84-18 44 44 0 0 1 84 18c0 56-84 108-84 108z" fill="#ffe3e3" stroke="#ef4444" stroke-width="6" stroke-linejoin="round"/>
+<path d="M170 200h70l14-34 24 70 18-48 10 12h64" fill="none" stroke="#1d4ed8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(60 56)"><rect width="150" height="56" rx="14" fill="#fff"/><rect x="14" y="14" width="28" height="28" rx="6" fill="#e8f0ff" stroke="#1d4ed8" stroke-width="3"/><path d="M14 24h28" stroke="#1d4ed8" stroke-width="3"/>
+ <text x="54" y="25" font-family="Segoe UI,Arial,sans-serif" font-size="12" fill="#55657a">Appointment</text><text x="54" y="42" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="700" fill="#0b1f3a">Confirmed</text></g>
+<g transform="translate(360 330)"><rect width="150" height="56" rx="14" fill="#fff"/><path d="M34 14l-16 6v10c0 10 7 16 16 19 9-3 16-9 16-19V20z" fill="#d7f5f0" stroke="#0e9f8e" stroke-width="3" stroke-linejoin="round"/><path d="M27 31l5 5 9-10" fill="none" stroke="#0e9f8e" stroke-width="3" stroke-linecap="round"/>
+ <text x="64" y="25" font-family="Segoe UI,Arial,sans-serif" font-size="12" fill="#55657a">Records</text><text x="64" y="42" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="700" fill="#0b1f3a">Kept secure</text></g>
+<path d="M500 200v20M490 210h20M70 250v16M62 258h16" stroke="#fff" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/>
+</svg>

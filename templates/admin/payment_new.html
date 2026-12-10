@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Cash payment{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Take cash payment</h1></div>
+<section class="card" aria-labelledby="pay-h">
+  <h2 id="pay-h">Treatment payment</h2>
+  <form id="payment-form" method="post" action="{{ url_for('admin_payment_new') }}"
+        data-currency="{{ currency }}" data-api-url="{{ url_for('admin_api_admissions', patient_id=0) }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="field"><label for="patient_id">Patient</label>
+        <select id="patient_id" name="patient_id" required>
+          <option value="">Select a patient…</option>
+          {% for p in patients %}<option value="{{ p.id }}"{% if form.get('patient_id', '')|string == p.id|string %} selected{% endif %}>{{ p.full_name }} ({{ p.phone }})</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="admission_id">Linked admission (optional)</label>
+        <select id="admission_id" name="admission_id" data-selected="{{ form.get('admission_id', '') }}">
+          <option value="">No admission (outpatient / walk-in)</option></select></div>
+      <div class="field full"><label for="description">Treatment / service</label>
+        <input id="description" name="description" required maxlength="255" placeholder="e.g. Consultation and blood tests" value="{{ form.get('description', '') }}"></div>
+      <div class="field"><label for="amount_due">Treatment cost ({{ currency }})</label>
+        <input id="amount_due" name="amount_due" type="number" step="0.01" min="0.01" max="9999999.99" inputmode="decimal" required value="{{ form.get('amount_due', '') }}"></div>
+      <div class="field"><label for="cash_received">Cash received ({{ currency }})</label>
+        <input id="cash_received" name="cash_received" type="number" step="0.01" min="0.01" max="9999999.99" inputmode="decimal" required value="{{ form.get('cash_received', '') }}"></div>
+    </div>
+    <div id="change-output" class="change-box" role="status" aria-live="polite">Enter the treatment cost and cash received to see the change.</div>
+    <button id="pay-submit" class="btn" type="submit">Record payment and print receipt</button>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/payment.js') }}"></script>{% endblock %}

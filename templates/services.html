@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, page_band %}
+{% set wide = true %}
+{% block title %}Services{% endblock %}
+{% block content %}
+{{ page_band('Departments & services', 'Specialist care under one roof, with an emergency desk that never closes.') }}
+<section class="section" aria-label="All departments">
+  <div class="container">
+    <div class="grid-4">
+      {% for name, ic, text in departments %}
+      <article class="svc"><span class="ico">{{ icon(ic, 26) }}</span><h3>{{ name }}</h3><p>{{ text }}</p></article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+<section class="section alt" aria-labelledby="inc">
+  <div class="container split">
+    <div>
+      <h2 id="inc">Patient services</h2>
+      <ul class="checklist">
+        <li>{{ icon('check', 20) }}<span><strong>Online appointments</strong><br><span class="muted">Request a slot with the doctor you choose.</span></span></li>
+        <li>{{ icon('check', 20) }}<span><strong>Admission &amp; ward care</strong><br><span class="muted">Our front desk handles admission and discharge.</span></span></li>
+        <li>{{ icon('check', 20) }}<span><strong>Cash payment with receipt</strong><br><span class="muted">Itemised, numbered receipts you can print or save.</span></span></li>
+        <li>{{ icon('check', 20) }}<span><strong>Records in your portal</strong><br><span class="muted">See your admissions and receipts any time.</span></span></li>
+      </ul>
+      <div class="btn-row mt"><a class="btn" href="{{ url_for('patient_appointments') }}">Book an appointment</a><a class="btn btn-ghost" href="{{ url_for('public_doctors') }}">Meet our doctors</a></div>
+    </div>
+    <img src="{{ site_img('hero') }}" alt="A hospital building with a smiling doctor standing in front of it" style="background:linear-gradient(135deg,#0b1f3a,#143a9e);padding:1rem" width="640" height="540" loading="lazy">
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Payment history{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Payment history</h1>
+  <a class="btn" href="{{ url_for('admin_payment_new') }}">Take cash payment</a>
+</div>
+<p><strong>Total shown:</strong> {{ total|money }} across {{ payments|length }} payment{{ '' if payments|length == 1 else 's' }}.</p>
+{% if payments %}
+<div class="table-wrap"><table>
+  <caption class="sr-only">Cash payments, newest first</caption>
+  <thead><tr><th scope="col">Receipt</th><th scope="col">Date</th><th scope="col">Patient</th><th scope="col">Treatment</th>
+    <th scope="col">Cost</th><th scope="col">Cash</th><th scope="col">Change</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>{% for p in payments %}
+    <tr><th scope="row">{{ p.receipt_no }}</th><td>{{ p.paid_at|dt }}</td><td>{{ p.patient_name }}</td><td>{{ p.description }}</td>
+      <td>{{ p.amount_due|money }}</td><td>{{ p.cash_received|money }}</td><td>{{ p.change_returned|money }}</td>
+      <td><a href="{{ url_for('admin_receipt', payment_id=p.id) }}">Receipt<span class="sr-only"> {{ p.receipt_no }}</span></a></td></tr>
+  {% endfor %}</tbody></table></div>
+{% else %}<p class="empty card">No payments yet. <a href="{{ url_for('admin_payment_new') }}">Record the first one</a>.</p>{% endif %}
+{% endblock %}

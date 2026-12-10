@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welcome | CarePoint Hospital</title>
+  <meta name="description" content="CarePoint Hospital: doctors, 24-hour emergency care, online appointments and a simple patient portal.">
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <script>
+    /* Apply saved accessibility preferences before first paint */
+    (function () {
+      try {
+        var d = document.documentElement, s = localStorage.getItem('hms_font'), c = localStorage.getItem('hms_contrast');
+        if (s) d.style.fontSize = s + '%';
+        if (c === '1') d.classList.add('hc');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="app" style="display:contents">
+    <main id="main-content" class="shell" tabindex="-1">
+      <div class="card empty">Loading CarePoint Hospital…</div>
+    </main>
+  </div>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

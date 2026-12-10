@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, avatar, page_band %}
+{% set wide = true %}
+{% block title %}Our doctors{% endblock %}
+{% block content %}
+{{ page_band('Our doctors', 'Experienced specialists who are available for appointments.') }}
+<section class="section" aria-label="Doctors">
+  <div class="container">
+    {% if doctors %}
+    <div class="grid-4">
+      {% for d in doctors %}
+      <article class="doc-card">
+        {{ avatar(d.full_name, None, 'lg', loop.index0) }}
+        <h2 style="font-size:1.1rem;margin:.7rem 0 0">{{ d.full_name }}</h2><p class="spec">{{ d.specialization }}</p>
+        <a class="btn btn-sm" href="{{ url_for('patient_appointments', doctor_id=d.id) }}">Book appointment<span class="sr-only"> with {{ d.full_name }}</span></a>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty card">Our doctors' list will appear here soon. Please <a href="{{ url_for('contact') }}">contact us</a> to book.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

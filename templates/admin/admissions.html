@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Admissions{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Patient admissions</h1></div>
+
+<section class="card" aria-labelledby="adm-form">
+  <h2 id="adm-form">Admit a patient</h2>
+  <form method="post" action="{{ url_for('admin_admissions') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="field"><label for="patient_id">Patient</label>
+        <select id="patient_id" name="patient_id" required>
+          <option value="">Select a patient…</option>
+          {% for p in patients %}<option value="{{ p.id }}"{% if selected == p.id %} selected{% endif %}>{{ p.full_name }} ({{ p.phone }})</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="doctor_id">Attending doctor</label>
+        <select id="doctor_id" name="doctor_id" required>
+          <option value="">Select a doctor…</option>
+          {% for d in doctors %}<option value="{{ d.id }}"{% if form.get('doctor_id', '')|string == d.id|string %} selected{% endif %}>{{ d.full_name }} – {{ d.specialization }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="ward">Ward / room</label>
+        <input id="ward" name="ward" required maxlength="50" value="{{ form.get('ward', '') }}"></div>
+      <div class="field"><label for="reason">Reason for admission</label>
+        <input id="reason" name="reason" required maxlength="255" value="{{ form.get('reason', '') }}"></div>
+    </div>
+    <button class="btn" type="submit">Admit patient</button>
+  </form>
+</section>
+
+<section aria-labelledby="adm-list">
+  <h2 id="adm-list">All admissions</h2>
+  {% if admissions %}
+  <div class="table-wrap"><table>
+    <caption class="sr-only">Admissions, current patients first</caption>
+    <thead><tr><th scope="col">Patient</th><th scope="col">Doctor</th><th scope="col">Ward</th><th scope="col">Reason</th>
+      <th scope="col">Admitted</th><th scope="col">Discharged</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>{% for a in admissions %}
+      <tr><th scope="row">{{ a.patient_name }}</th><td>{{ a.doctor_name }}</td><td>{{ a.ward }}</td><td>{{ a.reason }}</td>
+        <td>{{ a.admitted_on|dt }}</td><td>{{ a.discharged_on|dt }}</td>
+        <td><span class="badge {{ 'badge-warn' if a.status == 'Admitted' else 'badge-ok' }}">{{ a.status }}</span></td>
+        <td class="actions">{% if a.status == 'Admitted' %}
+          <form method="post" action="{{ url_for('admin_discharge', admission_id=a.id) }}" data-confirm="Discharge {{ a.patient_name }}?">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-ghost btn-sm" type="submit">Discharge<span class="sr-only"> {{ a.patient_name }}</span></button>
+          </form>{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<p class="empty card">Nobody has been admitted yet. Use the form above to admit the first patient.</p>{% endif %}
+</section>
+{% endblock %}
