@@ -15,6 +15,10 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 load_dotenv()
 
+SECRET_KEY = os.environ.get("SECRET_KEY")
+if not SECRET_KEY:
+    raise RuntimeError("SECRET_KEY must be configured in the environment or .env file")
+
 HOSPITAL_NAME = os.environ.get("HOSPITAL_NAME", "CarePoint Hospital")
 CURRENCY = os.environ.get("CURRENCY_SYMBOL", "₹")
 MAX_AMOUNT = Decimal("9999999.99")
@@ -45,7 +49,7 @@ MAX_PHOTO_BYTES = 2 * 1024 * 1024
 
 app = Flask(__name__)
 app.config.update(
-    SECRET_KEY=os.environ.get("SECRET_KEY", "dev-only-change-me"),
+    SECRET_KEY=SECRET_KEY,
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE") == "1",
